@@ -34,32 +34,57 @@ function resolveUrl(path) {
   }
 }
 
+function jewelMaterial(hex) {
+  const c = new THREE.Color(hex);
+  return new THREE.MeshPhysicalMaterial({
+    color: c,
+    metalness: 0.15,
+    roughness: 0.12,
+    transmission: 0.35,
+    thickness: 0.6,
+    ior: 1.8,
+    transparent: true,
+    opacity: 0.95,
+    emissive: c.clone().multiplyScalar(0.22),
+    emissiveIntensity: 0.55,
+    clearcoat: 1,
+    clearcoatRoughness: 0.08,
+    reflectivity: 0.9,
+    envMapIntensity: 1.4,
+    side: THREE.DoubleSide,
+  });
+}
+
 function tintMesh(root, hex) {
   root.traverse((obj) => {
     if (!obj.isMesh) return;
-    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-    mats.forEach((m, i) => {
-      if (!m) return;
-      const mat = m.clone();
-      mat.color = new THREE.Color(hex);
-      mat.metalness = mat.metalness != null ? Math.min(0.35, mat.metalness) : 0.25;
-      mat.roughness = mat.roughness != null ? Math.max(0.15, mat.roughness * 0.7) : 0.25;
-      mat.envMapIntensity = 1.2;
-      if (Array.isArray(obj.material)) obj.material[i] = mat;
-      else obj.material = mat;
-    });
+    obj.material = jewelMaterial(hex);
+    obj.castShadow = false;
+    obj.receiveShadow = false;
   });
 }
 
 function centerAndScale(root, targetSize) {
+  // upright-ish default then fit
+  root.rotation.set(0, 0, 0);
+  root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(root);
   const size = box.getSize(new THREE.Vector3());
   const max = Math.max(size.x, size.y, size.z) || 1;
   const s = targetSize / max;
   root.scale.setScalar(s);
+  root.updateMatrixWorld(true);
   box.setFromObject(root);
   const center = box.getCenter(new THREE.Vector3());
   root.position.sub(center);
+  // tip gem upward if wider than tall (many gem models lie flat)
+  if (size.x > size.y * 1.15 || size.z > size.y * 1.15) {
+    root.rotation.x = -Math.PI / 2;
+    root.updateMatrixWorld(true);
+    box.setFromObject(root);
+    const c2 = box.getCenter(new THREE.Vector3());
+    root.position.sub(c2);
+  }
 }
 
 class Home3D {
