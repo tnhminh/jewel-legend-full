@@ -1,6 +1,6 @@
 /**
- * 3D GLB showcase — home logo + floating gems
- * Models: Polygonal Mind CC0 (via OS3A / ToxSam mirror)
+ * 3D GLB showcase — smooth 60fps home logo
+ * Models: Polygonal Mind CC0 · optimized render path
  */
 import * as THREE from "three";
 import { GLTFLoader } from "../vendor/three/GLTFLoader.js";
@@ -10,23 +10,15 @@ const GEM_URLS = [
   "assets/models/Gem02_Art.glb",
   "assets/models/Gem03_Art.glb",
 ];
-const CRYSTAL_URLS = [
-  "assets/models/Crystal_Small_01.glb",
-  "assets/models/Crystal_Small_02.glb",
-  "assets/models/Crystal_Small_03.glb",
-];
 
 const COLORS = [
-  0xff3d68, // red
-  0x2ec8f0, // blue
-  0x3ddc8a, // green
-  0xffd000, // yellow
-  0xc43dff, // purple
-  0xff8c1a, // orange
+  0xff3d68, 0x2ec8f0, 0x3ddc8a, 0xffd000, 0xc43dff, 0xff8c1a,
 ];
 
+const LOOK = new THREE.Vector3(0, 0.1, 0);
+const _tmp = new THREE.Vector3();
+
 function resolveUrl(path) {
-  // respect <base href> for GitHub Pages
   try {
     return new URL(path, document.baseURI).href;
   } catch {
@@ -34,57 +26,68 @@ function resolveUrl(path) {
   }
 }
 
+/** Cheap jewel look — Standard is ~2–3× faster than Physical+transmission */
 function jewelMaterial(hex) {
   const c = new THREE.Color(hex);
-  return new THREE.MeshPhysicalMaterial({
+  return new THREE.MeshStandardMaterial({
     color: c,
-    metalness: 0.15,
-    roughness: 0.12,
-    transmission: 0.35,
-    thickness: 0.6,
-    ior: 1.8,
-    transparent: true,
-    opacity: 0.95,
-    emissive: c.clone().multiplyScalar(0.22),
-    emissiveIntensity: 0.55,
-    clearcoat: 1,
-    clearcoatRoughness: 0.08,
-    reflectivity: 0.9,
-    envMapIntensity: 1.4,
-    side: THREE.DoubleSide,
+    metalness: 0.35,
+    roughness: 0.18,
+    emissive: c.clone().multiplyScalar(0.28),
+    emissiveIntensity: 0.65,
+    envMapIntensity: 1.1,
+    flatShading: false,
+    side: THREE.FrontSide,
   });
 }
 
-function tintMesh(root, hex) {
+function applyMaterial(root, hex) {
+  const mat = jewelMaterial(hex);
   root.traverse((obj) => {
     if (!obj.isMesh) return;
-    obj.material = jewelMaterial(hex);
+    obj.material = mat;
     obj.castShadow = false;
     obj.receiveShadow = false;
+    obj.frustumCulled = true;
+    // reduce overdraw cost on dense meshes
+    if (obj.geometry && !obj.geometry.boundingSphere) {
+      obj.geometry.computeBoundingSphere();
+    }
   });
 }
 
-function centerAndScale(root, targetSize) {
-  // upright-ish default then fit
+function fitUpright(root, targetSize) {
   root.rotation.set(0, 0, 0);
+  root.position.set(0, 0, 0);
+  root.scale.set(1, 1, 1);
   root.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(root);
-  const size = box.getSize(new THREE.Vector3());
+
+  let box = new THREE.Box3().setFromObject(root);
+  let size = box.getSize(new THREE.Vector3());
+
+  // Many gem GLBs are authored flat — stand them up once
+  if (size.y < size.x * 0.85 || size.y < size.z * 0.85) {
+    root.rotation.x = -Math.PI / 2;
+    root.updateMatrixWorld(true);
+    box = new THREE.Box3().setFromObject(root);
+    size = box.getSize(new THREE.Vector3());
+  }
+
   const max = Math.max(size.x, size.y, size.z) || 1;
-  const s = targetSize / max;
-  root.scale.setScalar(s);
+  root.scale.setScalar(targetSize / max);
   root.updateMatrixWorld(true);
   box.setFromObject(root);
   const center = box.getCenter(new THREE.Vector3());
   root.position.sub(center);
-  // tip gem upward if wider than tall (many gem models lie flat)
-  if (size.x > size.y * 1.15 || size.z > size.y * 1.15) {
-    root.rotation.x = -Math.PI / 2;
-    root.updateMatrixWorld(true);
-    box.setFromObject(root);
-    const c2 = box.getCenter(new THREE.Vector3());
-    root.position.sub(c2);
-  }
+  // sit slightly above origin after center
+  root.position.y += box.getSize(new THREE.Vector3()).y * 0.02;
+}
+
+function isMobile() {
+  return (
+    (typeof window !== "undefined" && window.innerWidth < 480) ||
+    (typeof navigator !== "undefined" && /Mobi|Android/i.test(navigator.userAgent || ""))
+  );
 }
 
 class Home3D {
@@ -92,123 +95,164 @@ class Home3D {
     this.canvas = canvas;
     this.ready = false;
     this.disposed = false;
+    this.running = false;
     this.floaters = [];
-    this.hero = null;
-    this._raf = 0;
-    this._t0 = performance.now();
+    this.heroPivot = null;
+    this.disc = null;
+    this._t0 = 0;
+    this._last = 0;
+    this._cache = new Map(); // url -> prepared Group template
+    this._visHandler = null;
+    this._resizeHandler = null;
+    this._resizeRaf = 0;
 
-    const w = canvas.clientWidth || 200;
-    const h = canvas.clientHeight || 200;
+    const mobile = isMobile();
+    const w = Math.max(1, canvas.clientWidth || 200);
+    const h = Math.max(1, canvas.clientHeight || 200);
 
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       alpha: true,
-      antialias: true,
+      antialias: !mobile,
       powerPreference: "high-performance",
+      stencil: false,
+      depth: true,
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    // Cap DPR — biggest smoothness win on phones
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 1.75));
     this.renderer.setSize(w, h, false);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.toneMappingExposure = 1.2;
+    // Avoid expensive auto-clear thrash
+    this.renderer.setClearColor(0x000000, 0);
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(35, w / h, 0.05, 50);
-    this.camera.position.set(0, 0.15, 3.2);
+    this.camera = new THREE.PerspectiveCamera(36, w / h, 0.1, 20);
+    this.camera.position.set(0, 0.4, 3.4);
+    this.camera.lookAt(LOOK);
 
-    // lights — jewel showcase
-    const amb = new THREE.AmbientLight(0xb8a0ff, 0.55);
-    this.scene.add(amb);
-    const key = new THREE.DirectionalLight(0xffffff, 1.35);
-    key.position.set(2.5, 4, 3);
+    // Lean lighting (3 lights total)
+    this.scene.add(new THREE.HemisphereLight(0xfff0ff, 0x3a2080, 1.15));
+    const key = new THREE.DirectionalLight(0xffffff, 1.85);
+    key.position.set(2.5, 4.5, 3);
     this.scene.add(key);
-    const fill = new THREE.DirectionalLight(0xff80d0, 0.55);
-    fill.position.set(-3, 1, 2);
+    const fill = new THREE.PointLight(0xffa0e8, 1.35, 12);
+    fill.position.set(-2.2, 0.8, 2.2);
     this.scene.add(fill);
-    const rim = new THREE.PointLight(0x80e0ff, 1.1, 12);
-    rim.position.set(0, -1.2, 2);
-    this.scene.add(rim);
-    const spark = new THREE.PointLight(0xffd76a, 0.7, 8);
-    spark.position.set(1.5, 1.5, 1);
-    this.scene.add(spark);
 
-    // soft ground glow disc
-    const discGeo = new THREE.CircleGeometry(1.1, 48);
+    // soft disc
     const discMat = new THREE.MeshBasicMaterial({
       color: 0x9b5cff,
       transparent: true,
-      opacity: 0.18,
+      opacity: 0.16,
       depthWrite: false,
     });
-    this.disc = new THREE.Mesh(discGeo, discMat);
+    this.disc = new THREE.Mesh(new THREE.CircleGeometry(1.05, 32), discMat);
     this.disc.rotation.x = -Math.PI / 2;
-    this.disc.position.y = -0.85;
+    this.disc.position.y = -0.82;
     this.scene.add(this.disc);
 
     this.loader = new GLTFLoader();
+    this._bindLifecycle();
     this._loadAll();
   }
 
-  async _loadGltf(url) {
+  _bindLifecycle() {
+    this._resizeHandler = () => {
+      if (this._resizeRaf) cancelAnimationFrame(this._resizeRaf);
+      this._resizeRaf = requestAnimationFrame(() => {
+        this._resizeRaf = 0;
+        this.resize();
+      });
+    };
+    window.addEventListener("resize", this._resizeHandler, { passive: true });
+
+    // Pause when tab hidden — prevent catch-up hitch on return
+    this._visHandler = () => {
+      if (document.hidden) this.stop();
+      else if (this._shouldRun()) this.start();
+    };
+    document.addEventListener("visibilitychange", this._visHandler);
+  }
+
+  _shouldRun() {
+    if (this.disposed || !this.ready) return false;
+    if (document.hidden) return false;
+    const home = document.getElementById("screen-home");
+    return !!(home && home.classList.contains("active"));
+  }
+
+  _loadGltf(url) {
+    if (this._cache.has(url)) {
+      return Promise.resolve(this._cache.get(url));
+    }
     const full = resolveUrl(url);
     return new Promise((resolve, reject) => {
-      this.loader.load(full, (g) => resolve(g.scene), undefined, reject);
+      this.loader.load(
+        full,
+        (g) => {
+          // Freeze template: one-time prep
+          const template = g.scene;
+          template.traverse((o) => {
+            if (o.isMesh && o.geometry) {
+              o.geometry.computeBoundingSphere();
+            }
+          });
+          this._cache.set(url, template);
+          resolve(template);
+        },
+        undefined,
+        reject
+      );
     });
+  }
+
+  _instance(template, size, color) {
+    const gem = template.clone(true);
+    fitUpright(gem, size);
+    applyMaterial(gem, color);
+    return gem;
   }
 
   async _loadAll() {
     try {
-      // hero gem
-      const heroScene = await this._loadGltf(GEM_URLS[0]);
-      const hero = heroScene.clone(true);
-      centerAndScale(hero, 1.35);
-      tintMesh(hero, COLORS[4]); // purple
+      // Load each unique model ONCE in parallel
+      const templates = await Promise.all(GEM_URLS.map((u) => this._loadGltf(u)));
+
+      // Hero
+      const hero = this._instance(templates[0], 1.4, COLORS[4]);
       this.heroPivot = new THREE.Group();
       this.heroPivot.add(hero);
-      this.heroPivot.position.set(0, 0.05, 0);
+      this.heroPivot.position.set(0, 0.08, 0);
       this.scene.add(this.heroPivot);
-      this.hero = hero;
 
-      // orbiting colored gems
-      for (let i = 0; i < 6; i++) {
-        const url = GEM_URLS[i % GEM_URLS.length];
-        const scene = await this._loadGltf(url);
-        const gem = scene.clone(true);
-        centerAndScale(gem, 0.38 + (i % 3) * 0.06);
-        tintMesh(gem, COLORS[i % COLORS.length]);
+      // 5 orbiters (enough variety, less fill-rate cost than 6)
+      const count = isMobile() ? 4 : 5;
+      for (let i = 0; i < count; i++) {
+        const tpl = templates[i % templates.length];
+        const gem = this._instance(tpl, 0.36 + (i % 3) * 0.05, COLORS[i % COLORS.length]);
         const pivot = new THREE.Group();
+        // gem sits at local offset; we rotate the pivot for smooth orbit
+        gem.position.set(1.32 + (i % 2) * 0.12, 0, 0);
         pivot.add(gem);
-        const ang = (i / 6) * Math.PI * 2;
-        const r = 1.35 + (i % 2) * 0.15;
-        pivot.userData = {
-          ang,
-          r,
-          y: -0.15 + (i % 3) * 0.18,
-          spin: 0.8 + i * 0.15,
-          bob: 0.4 + i * 0.1,
-        };
-        gem.position.set(Math.cos(ang) * r, pivot.userData.y, Math.sin(ang) * r);
+        pivot.rotation.y = (i / count) * Math.PI * 2;
+        pivot.rotation.z = ((i % 3) - 1) * 0.08;
         this.scene.add(pivot);
-        this.floaters.push({ pivot, gem, data: pivot.userData });
-      }
-
-      // small crystal accents
-      try {
-        const cScene = await this._loadGltf(CRYSTAL_URLS[0]);
-        for (let i = 0; i < 3; i++) {
-          const c = cScene.clone(true);
-          centerAndScale(c, 0.45);
-          tintMesh(c, COLORS[(i * 2) % COLORS.length]);
-          c.position.set((i - 1) * 0.9, -0.75, -0.6 - i * 0.1);
-          c.rotation.y = i * 0.8;
-          this.scene.add(c);
-        }
-      } catch (e) {
-        console.warn("[JL3D] crystal load skip", e);
+        this.floaters.push({
+          pivot,
+          gem,
+          baseY: -0.08 + (i % 3) * 0.12,
+          orbitSpeed: 0.28 + i * 0.035,
+          spinSpeed: 0.7 + i * 0.12,
+          bobSpeed: 1.1 + i * 0.15,
+          bobAmp: 0.1,
+          phase: (i / count) * Math.PI * 2,
+        });
       }
 
       this.ready = true;
-      this._loop();
+      this.start();
     } catch (err) {
       console.error("[JL3D] load failed", err);
       this.canvas.style.display = "none";
@@ -220,46 +264,76 @@ class Home3D {
 
   resize() {
     if (this.disposed) return;
-    const w = this.canvas.clientWidth || 200;
-    const h = this.canvas.clientHeight || 200;
+    const w = Math.max(1, this.canvas.clientWidth || 200);
+    const h = Math.max(1, this.canvas.clientHeight || 200);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
   }
 
-  _loop() {
-    if (this.disposed) return;
-    this._raf = requestAnimationFrame(() => this._loop());
-    const t = (performance.now() - this._t0) / 1000;
+  start() {
+    if (this.disposed || !this.ready || this.running) return;
+    this.running = true;
+    this._last = performance.now();
+    if (!this._t0) this._t0 = this._last;
+    // Three's loop is well-paced vs manual rAF chaining
+    this.renderer.setAnimationLoop((now) => this._frame(now));
+  }
 
+  stop() {
+    if (!this.running) return;
+    this.running = false;
+    this.renderer.setAnimationLoop(null);
+  }
+
+  _frame(now) {
+    if (this.disposed || !this.running) return;
+
+    // Clamped delta → no multi-frame catch-up jumps after tab focus
+    let dt = (now - this._last) / 1000;
+    if (dt > 0.05) dt = 0.05; // max 50ms step
+    if (dt < 0) dt = 0;
+    this._last = now;
+    const t = (now - this._t0) / 1000;
+
+    // Hero — smooth continuous spin + soft bob
     if (this.heroPivot) {
-      this.heroPivot.rotation.y = t * 0.55;
-      this.heroPivot.position.y = 0.05 + Math.sin(t * 1.2) * 0.08;
-      this.heroPivot.rotation.z = Math.sin(t * 0.7) * 0.08;
+      this.heroPivot.rotation.y += dt * 0.55;
+      this.heroPivot.position.y = 0.08 + Math.sin(t * 1.15) * 0.07;
+      this.heroPivot.rotation.z = Math.sin(t * 0.65) * 0.06;
     }
+
+    // Disc pulse (opacity only — cheap)
     if (this.disc) {
-      this.disc.material.opacity = 0.12 + 0.08 * (0.5 + 0.5 * Math.sin(t * 2));
-      this.disc.scale.setScalar(1 + 0.06 * Math.sin(t * 1.5));
+      this.disc.material.opacity = 0.12 + 0.06 * (0.5 + 0.5 * Math.sin(t * 1.6));
+      const s = 1 + 0.04 * Math.sin(t * 1.3);
+      this.disc.scale.set(s, s, s);
     }
 
-    for (const f of this.floaters) {
-      const d = f.data;
-      const ang = d.ang + t * 0.35;
-      const y = d.y + Math.sin(t * d.bob + d.ang) * 0.12;
-      f.gem.position.set(Math.cos(ang) * d.r, y, Math.sin(ang) * d.r);
-      f.gem.rotation.y = t * d.spin;
-      f.gem.rotation.x = Math.sin(t * 0.9 + d.ang) * 0.3;
+    // Orbiters: rotate pivot (GPU-friendly path), bob on local Y
+    for (let i = 0; i < this.floaters.length; i++) {
+      const f = this.floaters[i];
+      f.pivot.rotation.y += dt * f.orbitSpeed;
+      f.gem.rotation.y += dt * f.spinSpeed;
+      f.gem.rotation.x = Math.sin(t * f.bobSpeed + f.phase) * 0.22;
+      f.gem.position.y = f.baseY + Math.sin(t * f.bobSpeed + f.phase) * f.bobAmp;
     }
 
-    this.camera.position.x = Math.sin(t * 0.15) * 0.15;
-    this.camera.lookAt(0, 0, 0);
+    // Gentle camera sway — no lookAt alloc
+    this.camera.position.x = Math.sin(t * 0.12) * 0.12;
+    this.camera.position.y = 0.4 + Math.sin(t * 0.18) * 0.04;
+    this.camera.lookAt(LOOK);
+
     this.renderer.render(this.scene, this.camera);
   }
 
   dispose() {
     this.disposed = true;
-    cancelAnimationFrame(this._raf);
+    this.stop();
+    if (this._resizeHandler) window.removeEventListener("resize", this._resizeHandler);
+    if (this._visHandler) document.removeEventListener("visibilitychange", this._visHandler);
     this.renderer.dispose();
+    this._cache.clear();
   }
 }
 
@@ -268,36 +342,40 @@ let home3d = null;
 export function initHome3D() {
   const canvas = document.getElementById("home-3d");
   if (!canvas || home3d) return home3d;
-  // skip heavy 3D on very low-end if no WebGL
+
   try {
     const test = document.createElement("canvas");
     if (!test.getContext("webgl") && !test.getContext("experimental-webgl")) {
+      document.body.classList.add("no-webgl");
       return null;
     }
   } catch {
+    document.body.classList.add("no-webgl");
     return null;
   }
+
   home3d = new Home3D(canvas);
-  window.addEventListener("resize", () => home3d && home3d.resize());
-  // pause when not on home
-  const obs = new MutationObserver(() => {
-    const home = document.getElementById("screen-home");
-    if (!home3d) return;
-    if (home && home.classList.contains("active")) {
-      if (!home3d._raf && home3d.ready) home3d._loop();
-      canvas.style.opacity = "1";
-    } else {
-      cancelAnimationFrame(home3d._raf);
-      home3d._raf = 0;
-      canvas.style.opacity = "0";
-    }
-  });
+
+  // Start/stop with home screen visibility
   const home = document.getElementById("screen-home");
-  if (home) obs.observe(home, { attributes: true, attributeFilter: ["class"] });
+  if (home) {
+    const obs = new MutationObserver(() => {
+      if (!home3d) return;
+      if (home.classList.contains("active") && !document.hidden) {
+        canvas.style.opacity = "1";
+        home3d.resize();
+        home3d.start();
+      } else {
+        canvas.style.opacity = "0";
+        home3d.stop();
+      }
+    });
+    obs.observe(home, { attributes: true, attributeFilter: ["class"] });
+  }
+
   return home3d;
 }
 
-// auto boot
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", () => initHome3D());
 } else {

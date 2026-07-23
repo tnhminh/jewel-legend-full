@@ -1,5 +1,5 @@
 /* Service Worker — offline production cache */
-const CACHE = "jewel-legend-v3.1.0-glb";
+const CACHE = "jewel-legend-v3.1.1-smooth3d";
 const ASSETS = [
   "./",
   "./index.html",
