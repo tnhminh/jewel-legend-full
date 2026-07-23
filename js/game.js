@@ -7,12 +7,12 @@
   const FX = () => global.JL_FX;
 
   const GEM_COLORS = [
-    { main: "#ff4d6d", light: "#ffb3c1", dark: "#c9184a", glow: "rgba(255,77,109,0.55)" }, // red
-    { main: "#4cc9f0", light: "#c0f0ff", dark: "#0077b6", glow: "rgba(76,201,240,0.55)" }, // blue
-    { main: "#57cc99", light: "#c7f9cc", dark: "#2d6a4f", glow: "rgba(87,204,153,0.55)" }, // green
-    { main: "#ffd60a", light: "#fff3b0", dark: "#e09f3e", glow: "rgba(255,214,10,0.55)" }, // yellow
-    { main: "#b5179e", light: "#e0aaff", dark: "#7209b7", glow: "rgba(181,23,158,0.55)" }, // purple
-    { main: "#ff9f1c", light: "#ffd6a5", dark: "#e85d04", glow: "rgba(255,159,28,0.55)" }, // orange
+    { main: "#ff3d68", light: "#ffc2d0", mid: "#ff6b8a", dark: "#b01040", deep: "#6a0828", glow: "rgba(255,61,104,0.65)" },
+    { main: "#2ec8f0", light: "#d0f6ff", mid: "#5ed8f8", dark: "#0678a8", deep: "#034a6a", glow: "rgba(46,200,240,0.65)" },
+    { main: "#3ddc8a", light: "#c8ffe0", mid: "#6eecab", dark: "#1a8a52", deep: "#0c5432", glow: "rgba(61,220,138,0.65)" },
+    { main: "#ffd000", light: "#fff4b0", mid: "#ffe44a", dark: "#d49200", deep: "#8a5a00", glow: "rgba(255,208,0,0.65)" },
+    { main: "#c43dff", light: "#efd0ff", mid: "#d97aff", dark: "#7a12b8", deep: "#4a0870", glow: "rgba(196,61,255,0.65)" },
+    { main: "#ff8c1a", light: "#ffe0b8", mid: "#ffb04a", dark: "#c45a00", deep: "#7a3400", glow: "rgba(255,140,26,0.65)" },
   ];
 
   class Game {
@@ -786,38 +786,65 @@
 
       const cs = this.cellSize;
       const { grid, rows, cols } = this.board;
+      const t = performance.now();
 
-      // board cells bg
+      // velvet board base
+      const boardGrad = ctx.createLinearGradient(0, 0, w, h);
+      boardGrad.addColorStop(0, "#2a1560");
+      boardGrad.addColorStop(0.5, "#1a0c40");
+      boardGrad.addColorStop(1, "#120830");
+      ctx.fillStyle = boardGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // cells
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           const cell = grid[r][c];
           const x = c * cs;
           const y = r * cs;
           if (cell && cell.hole) {
-            ctx.fillStyle = "rgba(0,0,0,0.35)";
-            this._roundRect(ctx, x + 2, y + 2, cs - 4, cs - 4, 8);
+            ctx.fillStyle = "rgba(0,0,0,0.45)";
+            this._roundRect(ctx, x + 3, y + 3, cs - 6, cs - 6, 10);
             ctx.fill();
+            ctx.strokeStyle = "rgba(0,0,0,0.35)";
+            ctx.lineWidth = 2;
+            ctx.stroke();
             continue;
           }
           const dark = (r + c) % 2 === 0;
-          ctx.fillStyle = dark ? "rgba(40,20,80,0.55)" : "rgba(55,28,100,0.4)";
-          this._roundRect(ctx, x + 1, y + 1, cs - 2, cs - 2, 6);
+          const cellG = ctx.createLinearGradient(x, y, x + cs, y + cs);
+          if (dark) {
+            cellG.addColorStop(0, "rgba(70, 35, 130, 0.55)");
+            cellG.addColorStop(1, "rgba(30, 12, 70, 0.65)");
+          } else {
+            cellG.addColorStop(0, "rgba(90, 45, 160, 0.4)");
+            cellG.addColorStop(1, "rgba(40, 18, 90, 0.5)");
+          }
+          ctx.fillStyle = cellG;
+          this._roundRect(ctx, x + 1.5, y + 1.5, cs - 3, cs - 3, 8);
           ctx.fill();
+          // inner bevel
+          ctx.strokeStyle = "rgba(255,255,255,0.06)";
+          ctx.lineWidth = 1;
+          this._roundRect(ctx, x + 3, y + 3, cs - 6, cs - 6, 7);
+          ctx.stroke();
         }
       }
 
       // hint
       if (this.hint && this.state === "idle") {
-        const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 200);
+        const pulse = 0.5 + 0.5 * Math.sin(t / 220);
         ctx.save();
-        ctx.globalAlpha = 0.35 + pulse * 0.35;
-        ctx.strokeStyle = "#ffd56a";
-        ctx.lineWidth = 3;
+        ctx.globalAlpha = 0.4 + pulse * 0.4;
+        ctx.strokeStyle = "#ffd76a";
+        ctx.lineWidth = 3.5;
+        ctx.shadowColor = "#ffd76a";
+        ctx.shadowBlur = 14;
         for (const p of [
           [this.hint.r1, this.hint.c1],
           [this.hint.r2, this.hint.c2],
         ]) {
-          this._roundRect(ctx, p[1] * cs + 3, p[0] * cs + 3, cs - 6, cs - 6, 10);
+          this._roundRect(ctx, p[1] * cs + 4, p[0] * cs + 4, cs - 8, cs - 8, 12);
           ctx.stroke();
         }
         ctx.restore();
@@ -828,16 +855,14 @@
         const { r, c } = this.selected;
         ctx.save();
         ctx.strokeStyle = "#fff";
-        ctx.lineWidth = 3;
-        ctx.shadowColor = "#ff6bd6";
-        ctx.shadowBlur = 12;
-        this._roundRect(ctx, c * cs + 3, r * cs + 3, cs - 6, cs - 6, 10);
+        ctx.lineWidth = 3.5;
+        ctx.shadowColor = "#ff5ec8";
+        ctx.shadowBlur = 16;
+        this._roundRect(ctx, c * cs + 3, r * cs + 3, cs - 6, cs - 6, 12);
         ctx.stroke();
         ctx.restore();
       }
 
-      // gems (draw ice under, then gem, then stone)
-      // order: by visual y for fall overlap
       const drawList = [];
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
@@ -858,25 +883,24 @@
 
         if (cell.color >= 0 || cell.special === "rainbow" || cell.color === -2) {
           let scale = cell.scale || 1;
-          if (cell.pop) scale *= 0.2;
+          if (cell.pop) scale *= 0.15;
           if (this.selected && this.selected.r === r && this.selected.c === c) {
-            scale *= 1.08;
+            scale *= 1.1 + 0.02 * Math.sin(t / 120);
           }
-          this._drawGem(ctx, x, y, cs, cell, scale);
+          this._drawGem(ctx, x, y, cs, cell, scale, t);
         }
       }
 
-      // booster target cursor
       if (this.activeBooster && this.state === "idle") {
         ctx.save();
-        ctx.fillStyle = "rgba(255,213,106,0.08)";
+        ctx.fillStyle = "rgba(255,215,106,0.07)";
         ctx.fillRect(0, 0, w, h);
         ctx.restore();
       }
     }
 
-    _drawGem(ctx, x, y, cs, cell, scale) {
-      const pad = cs * 0.1;
+    _drawGem(ctx, x, y, cs, cell, scale, t) {
+      const pad = cs * 0.09;
       const s = cs - pad * 2;
       const cx = x + cs / 2;
       const cy = y + cs / 2;
@@ -886,66 +910,103 @@
       ctx.translate(-cx, -cy);
 
       const isRainbow = cell.special === "rainbow" || cell.color === -2;
-      const colorIdx = isRainbow ? 0 : cell.color;
-      const pal = isRainbow
-        ? null
-        : GEM_COLORS[Math.max(0, colorIdx) % GEM_COLORS.length];
-
-      // glow
-      ctx.shadowColor = isRainbow ? "#fff" : pal.glow;
-      ctx.shadowBlur = cs * 0.15;
-
+      const colorIdx = isRainbow ? 0 : Math.max(0, cell.color);
+      const pal = isRainbow ? null : GEM_COLORS[colorIdx % GEM_COLORS.length];
+      const shape = isRainbow ? 5 : colorIdx % 6;
       const gx = x + pad;
       const gy = y + pad;
 
-      // gem shape - faceted diamond/hex
+      // soft glow under gem
+      ctx.save();
+      ctx.shadowColor = isRainbow ? "rgba(255,255,255,0.7)" : pal.glow;
+      ctx.shadowBlur = cs * 0.22;
       ctx.beginPath();
-      const shape = colorIdx % 6;
-      this._gemPath(ctx, gx, gy, s, isRainbow ? 5 : shape);
+      this._gemPath(ctx, gx, gy, s, shape);
+      ctx.fillStyle = isRainbow ? "rgba(255,255,255,0.35)" : pal.main;
+      ctx.fill();
+      ctx.restore();
+
+      // body fill
+      ctx.beginPath();
+      this._gemPath(ctx, gx, gy, s, shape);
       if (isRainbow) {
+        const ang = ((t || 0) / 40) % 360;
         const grd = ctx.createLinearGradient(gx, gy, gx + s, gy + s);
-        grd.addColorStop(0, "#ff5c7a");
-        grd.addColorStop(0.2, "#ffd56a");
-        grd.addColorStop(0.4, "#6dffb0");
-        grd.addColorStop(0.6, "#5ce1ff");
-        grd.addColorStop(0.8, "#c44dff");
-        grd.addColorStop(1, "#ff6bd6");
+        const hues = ["#ff4d78", "#ffd76a", "#5dffb0", "#5ef0ff", "#c44dff", "#ff5ec8", "#ff4d78"];
+        hues.forEach((h, i) => grd.addColorStop(i / (hues.length - 1), h));
         ctx.fillStyle = grd;
       } else {
-        const grd = ctx.createLinearGradient(gx, gy, gx + s, gy + s);
+        const grd = ctx.createLinearGradient(gx, gy, gx + s * 0.15, gy + s);
         grd.addColorStop(0, pal.light);
-        grd.addColorStop(0.45, pal.main);
-        grd.addColorStop(1, pal.dark);
+        grd.addColorStop(0.28, pal.mid || pal.main);
+        grd.addColorStop(0.62, pal.main);
+        grd.addColorStop(0.88, pal.dark);
+        grd.addColorStop(1, pal.deep || pal.dark);
         ctx.fillStyle = grd;
       }
       ctx.fill();
-      ctx.shadowBlur = 0;
 
-      // facet highlight
+      // inner radial shine
       ctx.beginPath();
-      ctx.moveTo(gx + s * 0.2, gy + s * 0.25);
-      ctx.lineTo(gx + s * 0.5, gy + s * 0.08);
-      ctx.lineTo(gx + s * 0.55, gy + s * 0.35);
-      ctx.closePath();
-      ctx.fillStyle = "rgba(255,255,255,0.45)";
-      ctx.fill();
+      this._gemPath(ctx, gx, gy, s, shape);
+      ctx.save();
+      ctx.clip();
+      const shine = ctx.createRadialGradient(
+        gx + s * 0.32, gy + s * 0.28, s * 0.02,
+        gx + s * 0.45, gy + s * 0.45, s * 0.7
+      );
+      shine.addColorStop(0, "rgba(255,255,255,0.55)");
+      shine.addColorStop(0.35, "rgba(255,255,255,0.12)");
+      shine.addColorStop(1, "rgba(0,0,0,0.18)");
+      ctx.fillStyle = shine;
+      ctx.fillRect(gx, gy, s, s);
 
-      // edge
+      // facet strokes
+      ctx.strokeStyle = "rgba(255,255,255,0.22)";
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      this._gemPath(ctx, gx, gy, s, isRainbow ? 5 : shape);
-      ctx.strokeStyle = "rgba(255,255,255,0.35)";
-      ctx.lineWidth = 1.5;
+      ctx.moveTo(gx + s * 0.5, gy + s * 0.08);
+      ctx.lineTo(gx + s * 0.5, gy + s * 0.55);
+      ctx.moveTo(gx + s * 0.18, gy + s * 0.38);
+      ctx.lineTo(gx + s * 0.5, gy + s * 0.55);
+      ctx.lineTo(gx + s * 0.82, gy + s * 0.38);
       ctx.stroke();
 
-      // special icons
+      // top specular
+      ctx.beginPath();
+      ctx.ellipse(gx + s * 0.38, gy + s * 0.28, s * 0.14, s * 0.08, -0.5, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,0.65)";
+      ctx.fill();
+      // tiny sparkle
+      ctx.beginPath();
+      ctx.arc(gx + s * 0.62, gy + s * 0.42, s * 0.035, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.fill();
+      ctx.restore();
+
+      // rim edge
+      ctx.beginPath();
+      this._gemPath(ctx, gx, gy, s, shape);
+      ctx.strokeStyle = "rgba(255,255,255,0.5)";
+      ctx.lineWidth = Math.max(1.2, cs * 0.025);
+      ctx.stroke();
+      ctx.beginPath();
+      this._gemPath(ctx, gx + 1, gy + 1, s - 2, shape);
+      ctx.strokeStyle = "rgba(0,0,0,0.18)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
       if (cell.special && cell.special !== "rainbow") {
         this._drawSpecialIcon(ctx, cx, cy, s, cell.special);
       }
       if (isRainbow) {
-        ctx.font = `bold ${Math.floor(s * 0.4)}px sans-serif`;
+        const pulse = 0.85 + 0.15 * Math.sin((t || 0) / 150);
+        ctx.font = `900 ${Math.floor(s * 0.42 * pulse)}px Nunito, sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillStyle = "#fff";
+        ctx.shadowColor = "#ffd76a";
+        ctx.shadowBlur = 10;
         ctx.fillText("✦", cx, cy + 1);
       }
 
@@ -999,42 +1060,55 @@
 
     _drawSpecialIcon(ctx, cx, cy, s, type) {
       ctx.save();
-      ctx.fillStyle = "rgba(255,255,255,0.95)";
-      ctx.strokeStyle = "rgba(0,0,0,0.25)";
-      ctx.lineWidth = 2;
+      ctx.shadowColor = "rgba(0,0,0,0.35)";
+      ctx.shadowBlur = 4;
+      // badge plate
+      ctx.beginPath();
+      ctx.arc(cx, cy, s * 0.22, 0, Math.PI * 2);
+      const bg = ctx.createRadialGradient(cx - s * 0.05, cy - s * 0.05, 0, cx, cy, s * 0.22);
+      bg.addColorStop(0, "rgba(255,255,255,0.95)");
+      bg.addColorStop(1, "rgba(230,230,255,0.75)");
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "rgba(255, 215, 106, 0.85)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = "#5a2d9e";
       if (type === "row") {
-        ctx.fillRect(cx - s * 0.28, cy - s * 0.08, s * 0.56, s * 0.16);
-        // arrow tips
+        ctx.fillRect(cx - s * 0.14, cy - s * 0.04, s * 0.28, s * 0.08);
         ctx.beginPath();
-        ctx.moveTo(cx - s * 0.32, cy);
-        ctx.lineTo(cx - s * 0.18, cy - s * 0.14);
-        ctx.lineTo(cx - s * 0.18, cy + s * 0.14);
+        ctx.moveTo(cx - s * 0.16, cy);
+        ctx.lineTo(cx - s * 0.08, cy - s * 0.09);
+        ctx.lineTo(cx - s * 0.08, cy + s * 0.09);
         ctx.fill();
         ctx.beginPath();
-        ctx.moveTo(cx + s * 0.32, cy);
-        ctx.lineTo(cx + s * 0.18, cy - s * 0.14);
-        ctx.lineTo(cx + s * 0.18, cy + s * 0.14);
+        ctx.moveTo(cx + s * 0.16, cy);
+        ctx.lineTo(cx + s * 0.08, cy - s * 0.09);
+        ctx.lineTo(cx + s * 0.08, cy + s * 0.09);
         ctx.fill();
       } else if (type === "col") {
-        ctx.fillRect(cx - s * 0.08, cy - s * 0.28, s * 0.16, s * 0.56);
+        ctx.fillRect(cx - s * 0.04, cy - s * 0.14, s * 0.08, s * 0.28);
         ctx.beginPath();
-        ctx.moveTo(cx, cy - s * 0.32);
-        ctx.lineTo(cx - s * 0.14, cy - s * 0.18);
-        ctx.lineTo(cx + s * 0.14, cy - s * 0.18);
+        ctx.moveTo(cx, cy - s * 0.16);
+        ctx.lineTo(cx - s * 0.09, cy - s * 0.08);
+        ctx.lineTo(cx + s * 0.09, cy - s * 0.08);
         ctx.fill();
         ctx.beginPath();
-        ctx.moveTo(cx, cy + s * 0.32);
-        ctx.lineTo(cx - s * 0.14, cy + s * 0.18);
-        ctx.lineTo(cx + s * 0.14, cy + s * 0.18);
+        ctx.moveTo(cx, cy + s * 0.16);
+        ctx.lineTo(cx - s * 0.09, cy + s * 0.08);
+        ctx.lineTo(cx + s * 0.09, cy + s * 0.08);
         ctx.fill();
       } else if (type === "bomb") {
         ctx.beginPath();
-        ctx.arc(cx, cy, s * 0.18, 0, Math.PI * 2);
+        ctx.arc(cx, cy, s * 0.09, 0, Math.PI * 2);
+        ctx.fillStyle = "#2a1048";
         ctx.fill();
-        ctx.strokeStyle = "#ffd56a";
+        ctx.strokeStyle = "#ffd76a";
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(cx, cy, s * 0.28, 0, Math.PI * 2);
+        ctx.arc(cx, cy, s * 0.14, 0, Math.PI * 2);
         ctx.stroke();
       }
       ctx.restore();
@@ -1043,22 +1117,38 @@
     _drawIce(ctx, x, y, cs, layers) {
       const n = layers || 1;
       ctx.save();
-      ctx.fillStyle = n > 1 ? "rgba(160, 220, 255, 0.55)" : "rgba(180, 230, 255, 0.35)";
-      this._roundRect(ctx, x + 4, y + 4, cs - 8, cs - 8, 8);
+      const pad = 3;
+      const g = ctx.createLinearGradient(x, y, x + cs, y + cs);
+      g.addColorStop(0, n > 1 ? "rgba(180, 230, 255, 0.55)" : "rgba(190, 235, 255, 0.38)");
+      g.addColorStop(0.5, "rgba(140, 210, 255, 0.22)");
+      g.addColorStop(1, n > 1 ? "rgba(100, 180, 255, 0.48)" : "rgba(120, 200, 255, 0.3)");
+      ctx.fillStyle = g;
+      this._roundRect(ctx, x + pad, y + pad, cs - pad * 2, cs - pad * 2, 10);
       ctx.fill();
-      ctx.strokeStyle = "rgba(200, 240, 255, 0.85)";
-      ctx.lineWidth = n > 1 ? 3 : 2;
+      ctx.strokeStyle = "rgba(220, 245, 255, 0.9)";
+      ctx.lineWidth = n > 1 ? 2.5 : 1.8;
       ctx.stroke();
-      ctx.strokeStyle = "rgba(255,255,255,0.5)";
+      // frost cracks
+      ctx.strokeStyle = "rgba(255,255,255,0.55)";
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.moveTo(x + cs * 0.3, y + cs * 0.25);
-      ctx.lineTo(x + cs * 0.55, y + cs * 0.5);
-      ctx.lineTo(x + cs * 0.4, y + cs * 0.75);
+      ctx.moveTo(x + cs * 0.28, y + cs * 0.22);
+      ctx.lineTo(x + cs * 0.52, y + cs * 0.48);
+      ctx.lineTo(x + cs * 0.38, y + cs * 0.78);
+      ctx.moveTo(x + cs * 0.52, y + cs * 0.48);
+      ctx.lineTo(x + cs * 0.72, y + cs * 0.35);
       ctx.stroke();
+      // shine
+      ctx.fillStyle = "rgba(255,255,255,0.25)";
+      ctx.beginPath();
+      ctx.ellipse(x + cs * 0.38, y + cs * 0.32, cs * 0.12, cs * 0.06, -0.4, 0, Math.PI * 2);
+      ctx.fill();
       if (n > 1) {
-        ctx.fillStyle = "rgba(255,255,255,0.85)";
-        ctx.font = `bold ${Math.floor(cs * 0.22)}px sans-serif`;
+        ctx.fillStyle = "#fff";
+        ctx.font = `900 ${Math.floor(cs * 0.2)}px Nunito, sans-serif`;
         ctx.textAlign = "center";
+        ctx.shadowColor = "rgba(0,100,180,0.5)";
+        ctx.shadowBlur = 4;
         ctx.fillText("2", x + cs * 0.78, y + cs * 0.28);
       }
       ctx.restore();
@@ -1066,18 +1156,27 @@
 
     _drawStone(ctx, x, y, cs) {
       ctx.save();
-      const pad = cs * 0.12;
-      const grd = ctx.createLinearGradient(x, y, x + cs, y + cs);
-      grd.addColorStop(0, "#8a8580");
-      grd.addColorStop(0.5, "#5c574f");
-      grd.addColorStop(1, "#3a3630");
-      ctx.fillStyle = grd;
-      this._roundRect(ctx, x + pad, y + pad, cs - pad * 2, cs - pad * 2, 8);
+      const pad = cs * 0.11;
+      const g = ctx.createLinearGradient(x, y, x + cs, y + cs);
+      g.addColorStop(0, "#a8a29a");
+      g.addColorStop(0.35, "#7a746c");
+      g.addColorStop(0.7, "#4e4942");
+      g.addColorStop(1, "#2e2a26");
+      ctx.fillStyle = g;
+      this._roundRect(ctx, x + pad, y + pad, cs - pad * 2, cs - pad * 2, 10);
       ctx.fill();
-      ctx.strokeStyle = "rgba(0,0,0,0.35)";
+      ctx.strokeStyle = "rgba(0,0,0,0.4)";
+      ctx.lineWidth = 1.5;
       ctx.stroke();
-      ctx.fillStyle = "rgba(255,255,255,0.15)";
-      ctx.fillRect(x + pad + 4, y + pad + 4, cs * 0.25, 4);
+      // rock facets
+      ctx.strokeStyle = "rgba(255,255,255,0.12)";
+      ctx.beginPath();
+      ctx.moveTo(x + pad + 4, y + cs * 0.4);
+      ctx.lineTo(x + cs * 0.55, y + pad + 4);
+      ctx.lineTo(x + cs - pad - 4, y + cs * 0.55);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.18)";
+      ctx.fillRect(x + pad + 5, y + pad + 5, cs * 0.22, 3);
       ctx.restore();
     }
 
@@ -1104,17 +1203,29 @@
     const h = canvas.height;
     ctx.clearRect(0, 0, w, h);
     const pal = GEM_COLORS[color % GEM_COLORS.length];
+    ctx.shadowColor = pal.glow;
+    ctx.shadowBlur = 4;
     const grd = ctx.createLinearGradient(0, 0, w, h);
     grd.addColorStop(0, pal.light);
-    grd.addColorStop(0.5, pal.main);
+    grd.addColorStop(0.4, pal.mid || pal.main);
     grd.addColorStop(1, pal.dark);
     ctx.fillStyle = grd;
     ctx.beginPath();
-    ctx.moveTo(w / 2, 2);
-    ctx.lineTo(w - 2, h / 2);
-    ctx.lineTo(w / 2, h - 2);
-    ctx.lineTo(2, h / 2);
+    ctx.moveTo(w / 2, 1);
+    ctx.lineTo(w - 1, h / 2);
+    ctx.lineTo(w / 2, h - 1);
+    ctx.lineTo(1, h / 2);
     ctx.closePath();
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "rgba(255,255,255,0.5)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    ctx.beginPath();
+    ctx.moveTo(w * 0.35, h * 0.32);
+    ctx.lineTo(w * 0.5, h * 0.18);
+    ctx.lineTo(w * 0.52, h * 0.4);
     ctx.fill();
   }
 

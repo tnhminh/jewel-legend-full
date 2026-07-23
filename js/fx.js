@@ -1,7 +1,7 @@
-/** DOM particle / floating score FX */
+/** Pro particle / floating score FX */
 (function (global) {
   const COLORS = [
-    "#ff5c7a", "#5ce1ff", "#6dffb0", "#ffd56a", "#c44dff", "#ff9f4a",
+    "#ff4d78", "#5ef0ff", "#5dffb0", "#ffd76a", "#c44dff", "#ff9a3c",
   ];
 
   function layer() {
@@ -18,27 +18,33 @@
     const L = layer();
     if (!L) return;
     L.appendChild(el);
-    setTimeout(() => el.remove(), 950);
+    setTimeout(() => el.remove(), 1000);
   }
 
   function burst(x, y, color, n) {
     const L = layer();
     if (!L) return;
-    const count = n || 10;
+    const count = n || 14;
     for (let i = 0; i < count; i++) {
       const sp = document.createElement("div");
       sp.className = "fx-spark";
-      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-      const dist = 20 + Math.random() * 36;
+      const ang = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+      const dist = 24 + Math.random() * 48;
+      const size = 3 + Math.random() * 7;
       sp.style.left = x + "px";
       sp.style.top = y + "px";
-      sp.style.background = color || COLORS[i % COLORS.length];
+      const c = color || COLORS[i % COLORS.length];
+      sp.style.background = c;
+      sp.style.color = c;
+      sp.style.boxShadow = `0 0 8px ${c}`;
       sp.style.setProperty("--dx", Math.cos(ang) * dist + "px");
       sp.style.setProperty("--dy", Math.sin(ang) * dist + "px");
-      sp.style.width = 4 + Math.random() * 6 + "px";
-      sp.style.height = sp.style.width;
+      sp.style.width = size + "px";
+      sp.style.height = size + "px";
+      // diamond sparkles occasionally
+      if (i % 3 === 0) sp.style.borderRadius = "2px";
       L.appendChild(sp);
-      setTimeout(() => sp.remove(), 600);
+      setTimeout(() => sp.remove(), 650);
     }
   }
 
