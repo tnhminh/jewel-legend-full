@@ -1,5 +1,5 @@
 /* Service Worker — offline production cache */
-const CACHE = "jewel-legend-v3.0.0";
+const CACHE = "jewel-legend-v3.1.0-glb";
 const ASSETS = [
   "./",
   "./index.html",
@@ -13,8 +13,15 @@ const ASSETS = [
   "./js/game.js",
   "./js/ui.js",
   "./js/app.js",
+  "./js/models3d.js",
   "./manifest.webmanifest",
   "./assets/icon.svg",
+  "./vendor/three/three.module.js",
+  "./vendor/three/GLTFLoader.js",
+  "./assets/models/Gem01_Art.glb",
+  "./assets/models/Gem02_Art.glb",
+  "./assets/models/Gem03_Art.glb",
+  "./assets/models/Crystal_Small_01.glb",
 ];
 
 self.addEventListener("install", (event) => {

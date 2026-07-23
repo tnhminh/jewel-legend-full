@@ -169,6 +169,31 @@ html, body {
 }
 .logo-wrap { text-align: center; margin-bottom: 4px; position: relative; }
 
+.logo-3d-wrap {
+  position: relative;
+  width: min(320px, 88vw);
+  height: 240px;
+  margin: 0 auto 8px;
+}
+#home-3d {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  filter: drop-shadow(0 12px 28px rgba(140, 60, 255, 0.35));
+}
+.logo-gem-fallback {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+/* show CSS gem only if 3D canvas hidden */
+#home-3d[style*="display: none"] + .logo-gem-fallback,
+body.no-webgl .logo-gem-fallback { display: block; }
+body.no-webgl #home-3d { display: none !important; }
+
 .logo-gem {
   width: 108px; height: 108px;
   margin: 0 auto 18px;
@@ -1160,6 +1185,7 @@ html, body {
 
 /* Responsive */
 @media (max-height: 700px) {
+  .logo-3d-wrap { height: 180px; }
   .logo-gem { width: 76px; height: 76px; margin-bottom: 10px; }
   .logo-title { font-size: 1.55rem; }
   .btn-play { min-width: 200px; padding: 14px 32px; font-size: 1.15rem; }
