@@ -18,7 +18,9 @@
   class Game {
     constructor(canvas) {
       this.canvas = canvas;
-      this.ctx = canvas.getContext("2d");
+      // 2D ctx is lazy — only if Board3D unavailable (WebGL owns canvas otherwise)
+      this.ctx = null;
+      this.board3d = null;
       this.dpr = Math.min(window.devicePixelRatio || 1, 2);
       this.state = "idle"; // idle | anim | resolving
       this.board = null;
@@ -44,8 +46,48 @@
       this.cellSize = 0;
       this.pad = 4;
       this.collectFlash = {};
+      this.cssW = 100;
+      this.cssH = 100;
+      // Prefer 3D until init settles (avoid grabbing 2D context before WebGL)
+      this.waiting3d = true;
 
       this._bindInput();
+    }
+
+    /** Attach live 3D board renderer (GLB gems) */
+    setBoard3D(b3d) {
+      this.waiting3d = false;
+      this.board3d = b3d || null;
+      if (this.board3d && this.board) {
+        this.board3d.setBoard(this.board);
+        this.board3d.resize(this.cssW, this.cssH);
+        this.board3d.start();
+        this._viewSync();
+      } else if (!this.board3d) {
+        // fallback 2D path
+        this._ensure2d();
+        this.resize();
+      }
+    }
+
+    _viewSync() {
+      if (!this.board3d) return;
+      this.board3d.setSelection(this.selected);
+      this.board3d.setHint(this.hint);
+      this.board3d.setBooster(!!this.activeBooster);
+      this.board3d.refresh();
+    }
+
+    _ensure2d() {
+      if (this.board3d || this.waiting3d) return false;
+      if (!this.ctx) {
+        try {
+          this.ctx = this.canvas.getContext("2d", { alpha: false });
+        } catch (_) {
+          return false;
+        }
+      }
+      return !!this.ctx;
     }
 
     resize() {
@@ -66,13 +108,17 @@
       }
       w = Math.max(64, w);
       h = Math.max(64, h);
-      this.canvas.width = Math.round(w * this.dpr);
-      this.canvas.height = Math.round(h * this.dpr);
-      this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       this.cssW = w;
       this.cssH = h;
       if (this.board) {
         this.cellSize = Math.min(w, h) / Math.max(this.board.cols, this.board.rows);
+      }
+      if (this.board3d) {
+        this.board3d.resize(w, h);
+      } else if (this._ensure2d()) {
+        this.canvas.width = Math.round(w * this.dpr);
+        this.canvas.height = Math.round(h * this.dpr);
+        this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       }
     }
 
@@ -109,6 +155,12 @@
       if (this.pendingPreBoost) {
         this._applyPreBoost(this.pendingPreBoost);
         this.pendingPreBoost = null;
+      }
+      if (this.board3d) {
+        this.board3d.setBoard(this.board);
+        this.board3d.resize(this.cssW, this.cssH);
+        this.board3d.start();
+        this._viewSync();
       }
       this._notify();
       this._loop(true);
@@ -326,6 +378,8 @@
       // animate swap
       await this._animateSwap(r1, c1, r2, c2, false);
       B().swapCells(this.board, r1, c1, r2, c2);
+      this._clearOffsets();
+      this._viewSync();
 
       // Rainbow logic
       const ra = this.board.grid[r1][c1];
@@ -358,6 +412,7 @@
         B().swapCells(this.board, r1, c1, r2, c2);
         // clear visual offsets
         this._clearOffsets();
+        this._viewSync();
         this.inputLocked = false;
         this.state = "idle";
         return;
@@ -507,6 +562,7 @@
 
       if (result.specialPos) A().special();
       this._notify();
+      this._viewSync();
       await this._wait(80);
     }
 
@@ -520,9 +576,11 @@
           }
         }
         B().gravity(this.board);
+        this._viewSync();
         // animate falls
         await this._animateFalls();
         this._clearOffsets();
+        this._viewSync();
 
         const { matched, groups } = B().findMatches(this.board);
         if (matched.size < 3) break;
@@ -556,6 +614,7 @@
       // auto shuffle if no moves
       if (!B().findHint(this.board)) {
         B().shuffle(this.board);
+        this._viewSync();
         this._toast("Không còn nước đi — đã xáo trộn!");
       }
     }
@@ -591,6 +650,7 @@
           }
           this.score += 40;
         }
+        this._viewSync();
         await this._cascade();
         this._afterMove();
         return;
@@ -600,6 +660,7 @@
         A().rocket();
         this.inputLocked = false;
         this.state = "idle";
+        this._viewSync();
         this._notify();
         return;
       }
@@ -608,6 +669,7 @@
         A().special();
         this.inputLocked = false;
         this.state = "idle";
+        this._viewSync();
         this._notify();
         return;
       }
@@ -616,6 +678,7 @@
         A().special();
         this.inputLocked = false;
         this.state = "idle";
+        this._viewSync();
         this._notify();
         return;
       }
@@ -624,6 +687,7 @@
         A().swap();
         this.inputLocked = false;
         this.state = "idle";
+        this._viewSync();
         this._notify();
       }
     }
@@ -637,6 +701,7 @@
         }
         B().shuffle(this.board);
         A().swap();
+        this._viewSync();
         this._notify();
         return true;
       }
@@ -778,6 +843,14 @@
     }
 
     _draw() {
+      // 3D board owns the canvas + its own render loop
+      if (this.board3d) {
+        this.board3d.setSelection(this.selected);
+        this.board3d.setHint(this.hint);
+        this.board3d.setBooster(!!this.activeBooster);
+        return;
+      }
+      if (!this._ensure2d()) return;
       const ctx = this.ctx;
       const w = this.cssW;
       const h = this.cssH;

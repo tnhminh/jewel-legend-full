@@ -1,5 +1,5 @@
 /* Service Worker — offline production cache */
-const CACHE = "jewel-legend-v3.1.1-smooth3d";
+const CACHE = "jewel-legend-v3.2.0-board3d";
 const ASSETS = [
   "./",
   "./index.html",
@@ -14,10 +14,12 @@ const ASSETS = [
   "./js/ui.js",
   "./js/app.js",
   "./js/models3d.js",
+  "./js/board3d.js",
   "./manifest.webmanifest",
   "./assets/icon.svg",
   "./vendor/three/three.module.js",
   "./vendor/three/GLTFLoader.js",
+  "./vendor/utils/BufferGeometryUtils.js",
   "./assets/models/Gem01_Art.glb",
   "./assets/models/Gem02_Art.glb",
   "./assets/models/Gem03_Art.glb",

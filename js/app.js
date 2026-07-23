@@ -35,6 +35,9 @@
       this.game.onWin = (hud) => this._onWin(hud);
       this.game.onLose = () => this._onLose();
 
+      // 3D GLB gems on play board (async — attaches when ready)
+      this._initBoard3D(canvas);
+
       this._bindUI();
       UI().bindSettings();
       UI().refreshHome();
@@ -239,6 +242,32 @@
           if (ok && type === "shuffle") UI().toast(JL_I18N.t("shuffled"));
         });
       });
+    },
+
+    _initBoard3D(canvas) {
+      const attach = () => {
+        if (!global.JL_BOARD3D_INIT) return false;
+        global
+          .JL_BOARD3D_INIT(canvas)
+          .then((b3d) => {
+            if (this.game) this.game.setBoard3D(b3d || null);
+            if (b3d) console.info("[JL] Board3D gems ready");
+            else console.warn("[JL] Board3D unavailable — 2D fallback");
+          })
+          .catch((e) => {
+            console.warn("[JL] Board3D failed", e);
+            if (this.game) this.game.setBoard3D(null);
+          });
+        return true;
+      };
+      if (attach()) return;
+      let n = 0;
+      const iv = setInterval(() => {
+        if (attach() || ++n > 50) {
+          clearInterval(iv);
+          if (n > 50 && this.game) this.game.setBoard3D(null);
+        }
+      }, 80);
     },
 
     openLevel(id) {
