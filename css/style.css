@@ -735,9 +735,10 @@ html, body {
 }
 .board-frame {
   position: relative;
-  width: min(100%, 100cqh, 420px);
+  /* Fill as much vertical space as possible on tall phones */
+  width: min(100%, calc(100dvh - 210px), 440px);
   max-width: 100%;
-  max-height: min(100%, calc(100dvh - 230px));
+  max-height: min(100%, calc(100dvh - 210px));
   aspect-ratio: 1;
   height: auto;
   border-radius: 22px;
