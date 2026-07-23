@@ -1,5 +1,5 @@
 /* Service Worker — offline production cache */
-const CACHE = "jewel-legend-v2.0.0";
+const CACHE = "jewel-legend-v2.0.1";
 const ASSETS = [
   "./",
   "./index.html",

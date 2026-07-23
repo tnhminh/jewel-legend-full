@@ -1,10 +1,10 @@
 /**
  * Kim Cương Huyền Thoại FULL — production bootstrap
  */
-(function () {
-  const UI = () => window.JL_UI;
-  const SAVE = () => window.JL_SAVE;
-  const LEVELS = () => window.JL_LEVELS;
+(function (global) {
+  const UI = () => global.JL_UI;
+  const SAVE = () => global.JL_SAVE;
+  const LEVELS = () => global.JL_LEVELS;
   const $ = (id) => document.getElementById(id);
 
   const App = {
@@ -264,14 +264,18 @@
       UI().show("game");
       UI().updateBoosterCounts();
       this.refreshBoosters();
-      requestAnimationFrame(() => {
+      const bootLevel = () => {
         this.game.settings.hint = !!SAVE().data.settings.hint;
         this.game.setPreBoost(pre);
         this.game.startLevel(level);
         this.game.resize();
+        // second layout pass after paint
+        requestAnimationFrame(() => this.game.resize());
+        setTimeout(() => this.game.resize(), 50);
         UI().updateBoosterCounts();
         this.refreshBoosters();
-      });
+      };
+      requestAnimationFrame(() => requestAnimationFrame(bootLevel));
     },
 
     refreshBoosters() {
@@ -313,9 +317,22 @@
 
   global.JL_APP = App;
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => App.init());
-  } else {
-    App.init();
+  function boot() {
+    try {
+      App.init();
+    } catch (err) {
+      console.error("[JL] init failed", err);
+      const toast = document.getElementById("toast");
+      if (toast) {
+        toast.textContent = "Lỗi khởi động: " + (err && err.message ? err.message : err);
+        toast.classList.add("show");
+      }
+    }
   }
-})();
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})(typeof window !== "undefined" ? window : globalThis);

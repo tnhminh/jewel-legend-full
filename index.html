@@ -14,6 +14,17 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="assets/icon.svg" />
   <link rel="apple-touch-icon" href="assets/icon-192.png" />
+  <script>
+    // Ensure relative assets resolve on GitHub Pages (with/without trailing slash)
+    (function () {
+      var p = location.pathname;
+      if (p.indexOf("/jewel-legend-full") === 0) {
+        var base = document.createElement("base");
+        base.href = "/jewel-legend-full/";
+        document.head.appendChild(base);
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>

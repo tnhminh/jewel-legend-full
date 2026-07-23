@@ -50,8 +50,22 @@
 
     resize() {
       const rect = this.canvas.getBoundingClientRect();
-      const w = Math.max(1, rect.width);
-      const h = Math.max(1, rect.height);
+      // Fallback when layout not ready (hidden screen / first paint)
+      let w = rect.width;
+      let h = rect.height;
+      if (w < 32 || h < 32) {
+        const parent = this.canvas.parentElement;
+        const pr = parent ? parent.getBoundingClientRect() : null;
+        w = Math.max(w, pr && pr.width > 32 ? pr.width - 16 : 0);
+        h = Math.max(h, pr && pr.height > 32 ? pr.height - 16 : 0);
+      }
+      if (w < 32 || h < 32) {
+        const vw = Math.min(typeof window !== "undefined" ? window.innerWidth : 360, 420);
+        w = Math.max(w, vw - 24);
+        h = w;
+      }
+      w = Math.max(64, w);
+      h = Math.max(64, h);
       this.canvas.width = Math.round(w * this.dpr);
       this.canvas.height = Math.round(h * this.dpr);
       this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
