@@ -151,21 +151,21 @@ export class Board3D {
     this.renderer.setClearColor(0x1a0c40, 1);
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.OrthographicCamera(-4, 4, 4, -4, 0.1, 40);
-    this.camera.position.set(0, 10, 0.01);
-    this.camera.up.set(0, 0, -1);
-    this.camera.lookAt(0, 0, 0);
+    // Angled perspective — gems read as 3D solids, not top-down stamps
+    this.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 60);
+    this.camera.position.set(0, 11.5, 9.2);
+    this.camera.lookAt(0, 0, 0.35);
 
     // Lights
-    this.scene.add(new THREE.HemisphereLight(0xfff5ff, 0x302060, 1.05));
-    const key = new THREE.DirectionalLight(0xffffff, 1.5);
-    key.position.set(3, 12, 4);
+    this.scene.add(new THREE.HemisphereLight(0xfff5ff, 0x302060, 1.15));
+    const key = new THREE.DirectionalLight(0xffffff, 1.75);
+    key.position.set(4, 14, 6);
     this.scene.add(key);
-    const fill = new THREE.DirectionalLight(0xffa0e0, 0.55);
-    fill.position.set(-4, 8, -2);
+    const fill = new THREE.DirectionalLight(0xffa0e0, 0.7);
+    fill.position.set(-5, 8, -3);
     this.scene.add(fill);
-    const rim = new THREE.PointLight(0x80e8ff, 0.9, 30);
-    rim.position.set(0, 6, 3);
+    const rim = new THREE.PointLight(0x80e8ff, 1.1, 35);
+    rim.position.set(0, 5, 4);
     this.scene.add(rim);
 
     this.root = new THREE.Group();
