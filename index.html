@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a0a3e" />
+  <meta name="description" content="Kim Cương Huyền Thoại — Full match-3 jewel game offline. 100+ levels, boosters, daily rewards." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta property="og:title" content="Kim Cương Huyền Thoại" />
+  <meta property="og:description" content="Match-3 jewel legend — full free offline game" />
+  <meta property="og:type" content="website" />
+  <title>Kim Cương Huyền Thoại — Jewel Legend Full</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icon.svg" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- HOME -->
+    <section id="screen-home" class="screen active">
+      <div class="bg-orbs" aria-hidden="true"></div>
+      <div class="home-top">
+        <div class="stat-chip life-chip" id="home-lives-chip" title="Lives">
+          <span class="ico">❤️</span>
+          <span id="home-lives">5</span>
+          <span class="life-timer" id="home-life-timer"></span>
+        </div>
+        <div class="stat-chip"><span class="ico">💎</span> <span id="home-gems">0</span></div>
+        <button type="button" class="btn-icon sm" id="btn-install" title="Install" style="display:none">⬇️</button>
+      </div>
+      <div class="home-content">
+        <div class="logo-wrap">
+          <div class="logo-gem" aria-hidden="true"></div>
+          <h1 class="logo-title">Kim Cương<br /><span>Huyền Thoại</span></h1>
+          <p class="logo-sub">Jewel Legend Full · Match 3</p>
+        </div>
+        <div class="home-stats">
+          <div class="stat-chip"><span class="ico">⭐</span> <span id="home-stars">0</span></div>
+          <div class="stat-chip"><span class="ico">🏆</span> <span data-i18n="level">Màn</span> <span id="home-level">1</span></div>
+          <div class="stat-chip"><span class="ico">🔥</span> <span id="home-streak">0</span>d</div>
+        </div>
+        <button type="button" class="btn btn-primary btn-play" id="btn-play" data-i18n="play">CHƠI</button>
+        <div class="home-actions">
+          <button type="button" class="btn btn-ghost" id="btn-map">🗺️ <span data-i18n="map">Bản đồ</span></button>
+          <button type="button" class="btn btn-ghost" id="btn-daily">🎁 <span data-i18n="daily">Quà ngày</span></button>
+          <button type="button" class="btn btn-ghost" id="btn-shop">🛒 <span data-i18n="shop">Cửa hàng</span></button>
+        </div>
+        <div class="home-actions">
+          <button type="button" class="btn btn-ghost" id="btn-profile">👤 <span data-i18n="profile">Hồ sơ</span></button>
+          <button type="button" class="btn btn-ghost" id="btn-settings">⚙️ <span data-i18n="settings">Cài đặt</span></button>
+        </div>
+        <p class="home-hint" data-i18n="offline">Offline · Miễn phí · 100+ màn</p>
+      </div>
+    </section>
+
+    <!-- MAP -->
+    <section id="screen-map" class="screen">
+      <header class="top-bar">
+        <button type="button" class="btn-icon" id="map-back" aria-label="Back">←</button>
+        <h2 data-i18n="castleMap">Bản đồ lâu đài</h2>
+        <div class="top-right">
+          <span class="chip">⭐ <span id="map-stars">0</span></span>
+          <span class="chip">❤️ <span id="map-lives">5</span></span>
+        </div>
+      </header>
+      <div class="map-scroll" id="map-scroll">
+        <div class="map-path" id="map-path"></div>
+      </div>
+    </section>
+
+    <!-- LEVEL START -->
+    <section id="screen-level-start" class="screen overlay-screen">
+      <div class="modal card-glass">
+        <div class="modal-banner" id="start-banner">Màn 1</div>
+        <div class="badge-row" id="start-badges"></div>
+        <h3 id="start-title">Thu thập kim cương</h3>
+        <div class="goal-preview" id="start-goals"></div>
+        <div class="moves-preview"><span data-i18n="moves">Lượt</span>: <strong id="start-moves">25</strong></div>
+        <div class="preboost-block">
+          <p class="preboost-label" data-i18n="preBoost">Hỗ trợ trước màn</p>
+          <div class="booster-row" id="start-boosters"></div>
+        </div>
+        <button type="button" class="btn btn-primary" id="btn-start-level" data-i18n="start">BẮT ĐẦU</button>
+        <button type="button" class="btn btn-ghost" id="btn-start-back" data-i18n="back">Quay lại</button>
+      </div>
+    </section>
+
+    <!-- GAME -->
+    <section id="screen-game" class="screen">
+      <header class="game-hud">
+        <button type="button" class="btn-icon" id="btn-pause" aria-label="Pause">⏸</button>
+        <div class="hud-center">
+          <div class="hud-level"><span data-i18n="level">Màn</span> <span id="hud-level">1</span>
+            <span class="hud-badge" id="hud-badge"></span>
+          </div>
+          <div class="hud-goals" id="hud-goals"></div>
+        </div>
+        <div class="hud-moves">
+          <span class="moves-num" id="hud-moves">25</span>
+          <span class="moves-label" data-i18n="moves">Lượt</span>
+        </div>
+      </header>
+      <div class="score-bar">
+        <div class="score-track">
+          <div class="score-fill" id="score-fill"></div>
+          <div class="star-mark s1"></div>
+          <div class="star-mark s2"></div>
+          <div class="star-mark s3"></div>
+        </div>
+        <div class="score-text">
+          <span data-i18n="score">Điểm</span>: <span id="hud-score">0</span>
+          <span class="combo-tag" id="hud-combo"></span>
+        </div>
+      </div>
+      <div class="board-wrap">
+        <div class="board-frame">
+          <canvas id="board" width="640" height="640"></canvas>
+          <div id="fx-layer" class="fx-layer"></div>
+        </div>
+      </div>
+      <footer class="game-boosters">
+        <button type="button" class="booster-btn" data-booster="hammer" title="Hammer">
+          <span class="b-ico">🔨</span>
+          <span class="b-count" id="count-hammer">3</span>
+          <span class="b-name">Búa</span>
+        </button>
+        <button type="button" class="booster-btn" data-booster="shuffle" title="Shuffle">
+          <span class="b-ico">🔀</span>
+          <span class="b-count" id="count-shuffle">2</span>
+          <span class="b-name">Xáo</span>
+        </button>
+        <button type="button" class="booster-btn" data-booster="rocket" title="Rocket">
+          <span class="b-ico">🚀</span>
+          <span class="b-count" id="count-rocket">1</span>
+          <span class="b-name">Rocket</span>
+        </button>
+        <button type="button" class="booster-btn" data-booster="bomb" title="Bomb">
+          <span class="b-ico">💣</span>
+          <span class="b-count" id="count-bomb">1</span>
+          <span class="b-name">Bom</span>
+        </button>
+        <button type="button" class="booster-btn" data-booster="rainbow" title="Rainbow">
+          <span class="b-ico">🌈</span>
+          <span class="b-count" id="count-rainbow">1</span>
+          <span class="b-name">Cầu vồng</span>
+        </button>
+      </footer>
+    </section>
+
+    <!-- PAUSE -->
+    <section id="screen-pause" class="screen overlay-screen">
+      <div class="modal card-glass">
+        <h2 data-i18n="pause">Tạm dừng</h2>
+        <button type="button" class="btn btn-primary" id="btn-resume" data-i18n="resume">TIẾP TỤC</button>
+        <button type="button" class="btn btn-ghost" id="btn-restart" data-i18n="restart">Chơi lại</button>
+        <button type="button" class="btn btn-ghost" id="btn-quit" data-i18n="quit">Thoát màn</button>
+      </div>
+    </section>
+
+    <!-- WIN -->
+    <section id="screen-win" class="screen overlay-screen">
+      <div class="modal card-glass win-modal">
+        <div class="win-burst" aria-hidden="true"></div>
+        <h2 data-i18n="win">Thắng rồi! 🎉</h2>
+        <div class="stars-row" id="win-stars">
+          <span class="star off">⭐</span>
+          <span class="star off">⭐</span>
+          <span class="star off">⭐</span>
+        </div>
+        <p class="win-score"><span data-i18n="score">Điểm</span>: <strong id="win-score">0</strong></p>
+        <p class="win-reward">+<span id="win-gems">50</span> 💎</p>
+        <div id="win-achievements" class="ach-unlock-row"></div>
+        <button type="button" class="btn btn-primary" id="btn-next" data-i18n="next">MÀN TIẾP</button>
+        <button type="button" class="btn btn-ghost" id="btn-win-map" data-i18n="map">Bản đồ</button>
+      </div>
+    </section>
+
+    <!-- LOSE -->
+    <section id="screen-lose" class="screen overlay-screen">
+      <div class="modal card-glass">
+        <h2 data-i18n="lose">Hết lượt 😢</h2>
+        <p class="lose-msg">Gần rồi! Thử lại nhé.</p>
+        <button type="button" class="btn btn-primary" id="btn-extra-moves" data-i18n="extraMoves">+5 lượt · 50 💎</button>
+        <button type="button" class="btn btn-ghost" id="btn-retry" data-i18n="retry">Chơi lại</button>
+        <button type="button" class="btn btn-ghost" id="btn-lose-map" data-i18n="map">Bản đồ</button>
+      </div>
+    </section>
+
+    <!-- NO LIVES -->
+    <section id="screen-nolives" class="screen overlay-screen">
+      <div class="modal card-glass">
+        <h2>❤️💔</h2>
+        <p class="lose-msg" data-i18n="noLives">Hết mạng!</p>
+        <p class="life-wait" id="nolife-timer">--:--</p>
+        <button type="button" class="btn btn-primary" id="btn-buy-life" data-i18n="refillLife">Hồi 1 mạng · 80 💎</button>
+        <button type="button" class="btn btn-ghost" id="btn-nolife-close" data-i18n="back">Quay lại</button>
+      </div>
+    </section>
+
+    <!-- DAILY -->
+    <section id="screen-daily" class="screen overlay-screen">
+      <div class="modal card-glass">
+        <h2 data-i18n="daily">Quà ngày</h2>
+        <p class="streak-line"><span data-i18n="streak">Chuỗi ngày</span>: <strong id="daily-streak">0</strong> 🔥</p>
+        <div class="daily-rewards" id="daily-rewards"></div>
+        <button type="button" class="btn btn-primary" id="btn-claim-daily" data-i18n="dailyClaim">NHẬN QUÀ</button>
+        <button type="button" class="btn btn-ghost" id="btn-daily-close" data-i18n="back">Đóng</button>
+      </div>
+    </section>
+
+    <!-- PROFILE -->
+    <section id="screen-profile" class="screen">
+      <header class="top-bar">
+        <button type="button" class="btn-icon" id="profile-back">←</button>
+        <h2 data-i18n="profile">Hồ sơ</h2>
+        <div class="top-right"></div>
+      </header>
+      <div class="profile-body">
+        <div class="profile-card card-glass">
+          <h3 data-i18n="stats">Thống kê</h3>
+          <div class="stats-grid" id="stats-grid"></div>
+        </div>
+        <div class="profile-card card-glass">
+          <h3 data-i18n="achievements">Thành tựu</h3>
+          <div class="ach-grid" id="ach-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SHOP -->
+    <section id="screen-shop" class="screen">
+      <header class="top-bar">
+        <button type="button" class="btn-icon" id="shop-back">←</button>
+        <h2 data-i18n="shop">Cửa hàng</h2>
+        <div class="top-right"><span class="chip">💎 <span id="shop-gems">0</span></span></div>
+      </header>
+      <div class="shop-list" id="shop-list"></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="screen-settings" class="screen overlay-screen">
+      <div class="modal card-glass">
+        <h2 data-i18n="settings">Cài đặt</h2>
+        <label class="toggle-row">
+          <span data-i18n="sound">Hiệu ứng âm thanh</span>
+          <input type="checkbox" id="set-sound" checked />
+        </label>
+        <label class="toggle-row">
+          <span data-i18n="music">Nhạc nền</span>
+          <input type="checkbox" id="set-music" checked />
+        </label>
+        <label class="toggle-row">
+          <span data-i18n="haptic">Rung</span>
+          <input type="checkbox" id="set-haptic" checked />
+        </label>
+        <label class="toggle-row">
+          <span data-i18n="hint">Gợi ý nước đi</span>
+          <input type="checkbox" id="set-hint" checked />
+        </label>
+        <label class="toggle-row">
+          <span data-i18n="lang">Ngôn ngữ</span>
+          <select id="set-lang" class="lang-select">
+            <option value="vi">Tiếng Việt</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+        <button type="button" class="btn btn-danger" id="btn-reset-progress" data-i18n="reset">Xóa tiến độ</button>
+        <button type="button" class="btn btn-ghost" id="settings-close">Đóng</button>
+        <p class="ver-tag">v2.0.0 · production</p>
+      </div>
+    </section>
+
+    <!-- TUTORIAL -->
+    <section id="screen-tutorial" class="screen overlay-screen">
+      <div class="modal card-glass">
+        <h2 data-i18n="tutorialTitle">Cách chơi</h2>
+        <p class="tutorial-body" id="tutorial-body" data-i18n="tutorialBody" style="white-space:pre-line;text-align:left;color:var(--muted);line-height:1.5"></p>
+        <button type="button" class="btn btn-primary" id="btn-tutorial-ok" data-i18n="gotIt">HIỂU RỒI</button>
+      </div>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/fx.js"></script>
+  <script src="js/board.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+{
+  "name": "Kim Cương Huyền Thoại",
+  "short_name": "Kim Cương",
+  "description": "Jewel Legend Full — Match-3 offline game with 100+ levels",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#12082a",
+  "theme_color": "#1a0a3e",
+  "lang": "vi",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

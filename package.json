@@ -1,0 +1,22 @@
+{
+  "name": "jewel-legend-full",
+  "version": "2.0.0",
+  "description": "Kim Cương Huyền Thoại — Full production match-3 jewel game",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "prod": "NODE_ENV=production node server.js",
+    "test:engine": "node scripts/test-engine.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "compression": "^1.7.5",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "morgan": "^1.10.0"
+  }
+}
