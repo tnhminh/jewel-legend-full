@@ -4,11 +4,15 @@ Match-3 jewel game (Jewel Legend style) — **full option · offline · PWA · p
 
 Inspired by [Jewel Legend](https://play.google.com/store/apps/details?id=com.linkdesks.jewellegend) gameplay (not a copy of proprietary assets).
 
-## Live
+## Live (production)
 
-- **Production server**: `npm start` → `http://HOST:8788`
-- **Health**: `GET /health`
-- **GitHub Pages**: see repo Pages URL after deploy
+| | URL |
+|--|-----|
+| **GitHub Pages (public)** | https://tnhminh.github.io/jewel-legend-full/ |
+| **Repo** | https://github.com/tnhminh/jewel-legend-full |
+| **Local prod** | `NODE_ENV=production PORT=8790 npm start` → `/health` |
+
+Static Pages serves the full client (PWA offline). Express server adds helmet, compression, cache, health.
 
 ## Features (full)
 
